@@ -2,6 +2,8 @@
  * API wrapper for backend communication.
  */
 
+import { ApiError, ErrorType } from "@/types/errors";
+
 // In production (Docker), use /api which nginx proxies to backend
 // In development, use localhost:8000 directly
 const API_BASE = import.meta.env.DEV ? "http://localhost:8000" : "/api";
@@ -32,7 +34,7 @@ export interface StreamCallbacks {
   onCaption: (caption: string) => void;
   onChunk: (chunk: string) => void;
   onDone: () => void;
-  onError: (error: Error) => void;
+  onError: (error: ApiError) => void;
 }
 
 /**
@@ -60,20 +62,69 @@ export async function analyzeRecipeStream(
   url: string,
   callbacks: StreamCallbacks
 ): Promise<void> {
-  const response = await fetch(`${API_BASE}/analyze/stream`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ url }),
-  });
+  let response: Response;
 
+  try {
+    response = await fetch(`${API_BASE}/analyze/stream`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url }),
+      signal: AbortSignal.timeout(120000), // 2 min timeout
+    });
+  } catch (err) {
+    // Network errors
+    if (err instanceof TypeError && err.message.includes("fetch")) {
+      callbacks.onError(
+        new ApiError(
+          "Cannot connect to backend. Is the server running?",
+          undefined,
+          "network"
+        )
+      );
+      return;
+    }
+
+    // Timeout errors
+    if (err instanceof Error && err.name === "TimeoutError") {
+      callbacks.onError(
+        new ApiError("Request timed out. Please try again.", undefined, "timeout")
+      );
+      return;
+    }
+
+    callbacks.onError(new ApiError("An unexpected error occurred"));
+    return;
+  }
+
+  // HTTP error classification
   if (!response.ok) {
-    const error = await response.json();
-    throw new Error(error.detail || "Failed to analyze recipe");
+    let errorType: ErrorType = "processing";
+    let errorMessage = "Failed to analyze recipe";
+
+    try {
+      const errorData = await response.json();
+      errorMessage = errorData.detail || errorMessage;
+
+      if (response.status === 400) {
+        errorType = errorData.detail.includes("Invalid Instagram URL")
+          ? "validation" : "not_found";
+      } else if (response.status === 404) {
+        errorType = "not_found";
+      } else if (response.status >= 500) {
+        errorType = "processing";
+      }
+    } catch {
+      // If we can't parse error response, use defaults
+    }
+
+    callbacks.onError(new ApiError(errorMessage, response.status, errorType));
+    return;
   }
 
   const reader = response.body?.getReader();
   if (!reader) {
-    throw new Error("No response body");
+    callbacks.onError(new ApiError("No response body"));
+    return;
   }
 
   const decoder = new TextDecoder();
@@ -91,7 +142,7 @@ export async function analyzeRecipeStream(
       for (const line of lines) {
         if (line.startsWith("data: ")) {
           const data = JSON.parse(line.slice(6));
-          
+
           if (data.type === "caption") {
             callbacks.onCaption(data.content);
           } else if (data.type === "chunk") {
@@ -103,7 +154,9 @@ export async function analyzeRecipeStream(
       }
     }
   } catch (err) {
-    callbacks.onError(err instanceof Error ? err : new Error("Stream error"));
+    callbacks.onError(
+      err instanceof ApiError ? err : new ApiError("Stream error", undefined, "processing")
+    );
   }
 }
 

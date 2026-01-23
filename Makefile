@@ -27,7 +27,7 @@ docker:
 
 # Build and run with Docker
 docker-build:
-	docker compose up --build
+	docker compose up --build -d
 
 # View Docker logs
 docker-logs:

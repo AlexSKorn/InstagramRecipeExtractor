@@ -1,18 +1,24 @@
-import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
-import { listRecipes, type RecipeSummary } from "./api";
+import { useEffect, useState } from "react"
+import { Link } from "react-router-dom"
+import { ChevronLeft, FileText, MapPin } from "lucide-react"
+
+import { listRecipes, type RecipeSummary } from "@/api"
+import { Card } from "@/components/ui/card"
+import { Badge } from "@/components/ui/badge"
+import { Alert, AlertDescription } from "@/components/ui/alert"
+import { Spinner } from "@/components/ui/spinner"
 
 export default function RecipesPage() {
-  const [recipes, setRecipes] = useState<RecipeSummary[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [recipes, setRecipes] = useState<RecipeSummary[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState("")
 
   useEffect(() => {
     listRecipes()
       .then(setRecipes)
       .catch((err) => setError(err.message))
-      .finally(() => setLoading(false));
-  }, []);
+      .finally(() => setLoading(false))
+  }, [])
 
   return (
     <div className="min-h-screen p-6 md:p-10 w-full flex flex-col items-center">
@@ -31,35 +37,36 @@ export default function RecipesPage() {
           to="/"
           className="inline-flex items-center gap-2 text-slate-400 hover:text-slate-200 transition-colors mb-8"
         >
-          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-          </svg>
+          <ChevronLeft className="h-5 w-5" />
           Back to Analyzer
         </Link>
 
         {/* Loading */}
         {loading && (
           <div className="flex justify-center py-16">
-            <div className="spinner" />
+            <Spinner size="lg" />
           </div>
         )}
 
         {/* Error */}
         {error && (
-          <div className="text-center py-16 text-red-400">
-            <p>{error}</p>
+          <div className="py-8">
+            <Alert variant="destructive">
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
           </div>
         )}
 
         {/* Empty State */}
         {!loading && !error && recipes.length === 0 && (
           <div className="text-center py-16 text-slate-500">
-            <svg className="w-16 h-16 mx-auto mb-4 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-            </svg>
+            <FileText className="w-16 h-16 mx-auto mb-4 opacity-50" />
             <p>No saved recipes yet</p>
-            <Link to="/" className="text-violet-400 hover:text-violet-300 mt-2 inline-block">
-              Extract your first recipe →
+            <Link
+              to="/"
+              className="text-violet-400 hover:text-violet-300 mt-2 inline-block"
+            >
+              Extract your first recipe &rarr;
             </Link>
           </div>
         )}
@@ -71,26 +78,28 @@ export default function RecipesPage() {
               <Link
                 key={recipe.filename}
                 to={`/recipes/${encodeURIComponent(recipe.filename)}`}
-                className="glass-card p-6 hover:border-violet-500/50 transition-all hover:scale-[1.02]"
               >
-                <h3 className="font-semibold text-lg text-slate-200 mb-2 line-clamp-2">
-                  {recipe.title}
-                </h3>
-                {recipe.date && (
-                  <p className="text-sm text-slate-500">
-                    {new Date(recipe.date).toLocaleDateString()}
-                  </p>
-                )}
-                {recipe.source_url && (
-                  <p className="text-xs text-violet-400 mt-2 truncate">
-                    📍 Instagram
-                  </p>
-                )}
+                <Card className="p-6 h-full hover:border-violet-500/50 transition-all hover:scale-[1.02]">
+                  <h3 className="font-semibold text-lg text-slate-200 mb-2 line-clamp-2">
+                    {recipe.title}
+                  </h3>
+                  {recipe.date && (
+                    <p className="text-sm text-slate-500">
+                      {new Date(recipe.date).toLocaleDateString()}
+                    </p>
+                  )}
+                  {recipe.source_url && (
+                    <Badge className="mt-3">
+                      <MapPin className="h-3 w-3 mr-1" />
+                      Instagram
+                    </Badge>
+                  )}
+                </Card>
               </Link>
             ))}
           </div>
         )}
       </div>
     </div>
-  );
+  )
 }
