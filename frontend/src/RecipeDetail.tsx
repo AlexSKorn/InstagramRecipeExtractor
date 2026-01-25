@@ -6,6 +6,7 @@ import { getRecipe, type RecipeDetail as RecipeDetailType } from "@/api"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Spinner } from "@/components/ui/spinner"
 import { MarkdownRenderer } from "@/components/markdown-renderer"
+import { RecipeImagePlaceholder } from "@/components/recipe-image-placeholder"
 
 export default function RecipeDetailPage() {
   const { filename } = useParams<{ filename: string }>()
@@ -25,14 +26,6 @@ export default function RecipeDetailPage() {
   return (
     <div className="min-h-screen p-6 md:p-10 w-full flex flex-col items-center">
       <div className="w-full max-w-2xl">
-        {/* Header */}
-        <header className="text-center mb-8 fade-in">
-          <Link to="/" className="text-3xl md:text-4xl font-bold mb-3 block">
-            <span className="gradient-text">Insta-Recipe</span>
-            <span className="text-cyan-400">.md</span>
-          </Link>
-        </header>
-
         {/* Back Link */}
         <Link
           to="/recipes"
@@ -61,6 +54,7 @@ export default function RecipeDetailPage() {
         {/* Recipe Content */}
         {recipe && (
           <div className="fade-in">
+            <RecipeImagePlaceholder size="lg" className="rounded-2xl mb-6" />
             <h1 className="text-2xl font-bold text-slate-200 mb-4">
               {recipe.title}
             </h1>

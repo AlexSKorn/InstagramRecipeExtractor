@@ -13,4 +13,5 @@ class SaveRequest(BaseModel):
     """Request body for save endpoint."""
     markdown: str
     title: str | None = None
+    short_description: str | None = None
     source_url: str | None = None

@@ -18,6 +18,7 @@ async def save_recipe(request: SaveRequest):
         filename, filepath = save_recipe_file(
             markdown=request.markdown,
             title=request.title,
+            short_description=request.short_description,
             source_url=request.source_url
         )
         

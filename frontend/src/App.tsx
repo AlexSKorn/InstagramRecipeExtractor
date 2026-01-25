@@ -1,5 +1,4 @@
 import { useState, useMemo } from "react"
-import { Link } from "react-router-dom"
 import { Search, ChevronRight } from "lucide-react"
 
 import { analyzeRecipeStream, saveRecipe } from "@/api"
@@ -156,15 +155,9 @@ function App() {
             <span className="gradient-text">Insta-Recipe</span>
             <span className="text-cyan-400">.md</span>
           </h1>
-          <p className="text-slate-400 text-lg mb-4">
+          <p className="text-slate-400 text-lg">
             Extract recipes from Instagram Reels using local AI
           </p>
-          <Link
-            to="/recipes"
-            className="inline-flex items-center gap-2 text-violet-400 hover:text-violet-300 transition-colors"
-          >
-            My Saved Recipes
-          </Link>
         </header>
 
         {/* Input Section */}
